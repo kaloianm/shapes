@@ -49,6 +49,10 @@ clip_corner_radius = 0.5; // mm
 // 45-degree chamfers in the two top corners of the opening. They shorten the unsupported bridge under
 // the bar (clip_gap - 2 * this) so it sags less when printed. Set to 0 for a square opening.
 clip_gap_chamfer = 1; // mm
+// Like the original, only a frame around the opening is clip_thickness; the rest of the arch is one
+// extrusion line thinner. The step is on the inward-facing side, so the outer face stays flush.
+clip_frame_border = 1; // mm, width of the full-thickness frame around the opening
+clip_thin_thickness = clip_thickness - 0.4; // mm
 
 // Small pins:
 // Rising from the tray floor to slightly above the rim, centered across the width and inset from each end.
@@ -129,6 +133,15 @@ module clip_profile_2d() {
   }
 }
 
+// Extrudes a 2D profile (y up from the floor) into a slab of the given thickness, flush with the
+// outer face of one short end and growing inward.
+module end_slab(x_side, slab_thickness) {
+  translate([x_side * (length - slab_thickness) / 2, 0, floor_thickness])
+    rotate([90, 0, 90])
+      linear_extrude(slab_thickness, center = true)
+        children();
+}
+
 // Builds the raised lip and the arch clip on one short end of the tile. Pass x_side = -1 for the
 // left end or 1 for the right end.
 module end_clip(x_side) {
@@ -139,18 +152,28 @@ module end_clip(x_side) {
     linear_extrude(thickness + lip_height + clip_height)
       footprint_2d();
 
-    // Flush with the outer end face, extruded clip_thickness inward.
-    translate([x_side * (length - clip_thickness) / 2, 0, floor_thickness])
-      rotate([90, 0, 90])
-        linear_extrude(clip_thickness, center = true) {
-          // Base starts at the tray floor, so it is both the lip and the cavity fill under a clip
-          // that is thicker than the wall.
-          translate([-width / 2, 0])
-            square([width, base_height]);
+    union() {
+      // Full-thickness base. It starts at the tray floor, so it is both the lip and the cavity fill
+      // under a clip that is thicker than the wall.
+      end_slab(x_side, clip_thickness)
+        translate([-width / 2, 0])
+          square([width, base_height]);
 
-          translate([0, base_height - eps])
+      // The whole arch at the thinner thickness.
+      end_slab(x_side, clip_thin_thickness)
+        translate([0, base_height - eps])
+          clip_profile_2d();
+
+      // The full-thickness frame around the opening.
+      end_slab(x_side, clip_thickness)
+        translate([0, base_height - eps])
+          intersection() {
             clip_profile_2d();
-        }
+            translate([-clip_gap / 2 - clip_frame_border, 0])
+              square([clip_gap + 2 * clip_frame_border,
+                      clip_height - clip_bar_height + clip_frame_border]);
+          }
+    }
   }
 }
 
