@@ -24,11 +24,9 @@ width = 18.5; // mm
 thickness = 2; // mm
 
 // Cosmetics of the visible face:
-// Rounded plan-view corners and a 45-degree chamfer around the face edge for improved aesthetic.
-// Also hides the elephant's foot of the first layer. Set either to 0 for a plain (square) box.
-// The chamfer must be well above the first-layer squish (~0.2-0.3 mm) or it gets filled in.
+// Rounded plan-view corners and a straight (square) face edge. The face is the first layer, so enable
+// elephant's foot compensation in the slicer to keep that edge crisp. Set to 0 for square corners.
 corner_radius = 1; // mm
-face_chamfer = 1; // mm
 
 // Shell:
 // The tray cavity is whatever is left inside the perimeter wall above the floor.
@@ -65,29 +63,17 @@ cavity_length = length - 2 * wall_thickness;
 cavity_width = width - 2 * wall_thickness;
 cavity_depth = thickness - floor_thickness;
 
-// Plan-view outline of the tile, optionally inset from the outer edge (corners stay concentric).
-module footprint_2d(inset = 0) {
-  offset(r = corner_radius - inset)
+// Plan-view outline of the tile.
+module footprint_2d() {
+  offset(r = corner_radius)
     square([length - 2 * corner_radius, width - 2 * corner_radius], center = true);
 }
 
-// Solid plate with the face edge chamfered: the hull of the full footprint (from the chamfer height
-// up) and the footprint inset by the chamfer at the face.
-module plate() {
-  hull() {
-    linear_extrude(eps)
-      footprint_2d(face_chamfer);
-
-    translate([0, 0, face_chamfer])
-      linear_extrude(thickness - face_chamfer)
-        footprint_2d();
-  }
-}
-
-// Plate with the tray cavity cut out of the top.
+// Solid plate with the tray cavity cut out of the top.
 module tray() {
   difference() {
-    plate();
+    linear_extrude(thickness)
+      footprint_2d();
 
     translate([0, 0, floor_thickness])
       linear_extrude(thickness)
