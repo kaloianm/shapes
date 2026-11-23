@@ -56,6 +56,14 @@ pin_inset = 7; // mm
 pin_radius = 0.5; // mm
 pin_protrusion = 0.2; // mm, above the rim
 
+// Icons engraved into the face, one over each pin:
+// The recess can be felt, and a filament change at the first layer above it colors the icon (see the
+// README). For now a placeholder ring stands in for the real icons.
+icon_size = 8.5; // mm
+// One 0.2 mm first layer plus two 0.12 mm layers, so the bottom of the engraving falls on a layer boundary.
+icon_depth = 0.44; // mm
+icon_stroke = 0.8; // mm, placeholder line width (about what an icon of this size from Material Design Icons has)
+
 // Configuration Block
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -69,7 +77,16 @@ module footprint_2d() {
     square([length - 2 * corner_radius, width - 2 * corner_radius], center = true);
 }
 
-// Solid plate with the tray cavity cut out of the top.
+// 2D outline of one icon, centered on the origin. A placeholder until the real icons are chosen.
+// Note: the face is seen from below (-z), so an asymmetric icon must be mirrored in x to read correctly.
+module icon_2d() {
+  difference() {
+    circle(d = icon_size);
+    circle(d = icon_size - 2 * icon_stroke);
+  }
+}
+
+// Solid plate with the tray cavity cut out of the top and the icons engraved into the face.
 module tray() {
   difference() {
     linear_extrude(thickness)
@@ -78,6 +95,11 @@ module tray() {
     translate([0, 0, floor_thickness])
       linear_extrude(thickness)
         square([cavity_length, cavity_width], center = true);
+
+    for (x_side = [-1, 1])
+      translate([x_side * (length / 2 - pin_inset), 0, -eps])
+        linear_extrude(icon_depth + eps)
+          icon_2d();
   }
 }
 
