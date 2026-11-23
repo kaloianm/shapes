@@ -21,7 +21,7 @@ eps = 0.01;
 // The flat face at z = 0 is the visible side.
 length = 55.5; // mm
 width = 18.5; // mm
-thickness = 2; // mm
+thickness = 1.7; // mm
 
 // Cosmetics of the visible face:
 // Rounded plan-view corners and a straight (square) face edge. The face is the first layer, so enable
@@ -31,7 +31,7 @@ corner_radius = 1; // mm
 // Shell:
 // The tray cavity is whatever is left inside the perimeter wall above the floor.
 wall_thickness = 1; // mm
-floor_thickness = 1.5; // mm (the original tile is 1 mm; 1.5 mm is noticeably stiffer)
+floor_thickness = 1.2; // mm (the original tile is 1 mm; 1.2 mm is a bit stiffer while keeping the tile slim)
 
 // Raised lip across each short end, on top of the rim, that the clip stands on.
 lip_height = 0.5; // mm
