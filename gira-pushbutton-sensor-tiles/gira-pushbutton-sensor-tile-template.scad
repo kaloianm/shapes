@@ -1,15 +1,22 @@
-// Replacement/customizable cover tile for a Gira Pushbutton Sensor.
+// Template for replacement/customizable cover tiles of a Gira Pushbutton Sensor.
 //
 // A shallow tray with a raised lip and a retaining arch clip on each short end, plus two small pins
-// inside the tray. Intended to fit the Gira Pushbutton Sensor 3 Komfort family, including the 3-gang
-// KNX variant documented by Gira as item no. 5133 00.
+// inside the tray, and icons engraved into the face. Intended to fit the Gira Pushbutton Sensor 3
+// Komfort family, including the 3-gang KNX variant documented by Gira as item no. 5133 00.
 //
 // Product reference: https://katalog.gira.de/en-INT/datenblatt/4010337086857
 //
+// Each physical button gets its own small file in this directory that loads this template with
+// `use <gira-pushbutton-sensor-tile-template.scad>` and calls gira_tile() with its icons from
+// icons.scad (AGENTS.md here describes how). Opening this file on its own renders a preview with placeholder icons.
+//
 // Print with the flat face on the bed (clips pointing up); no supports are needed.
 
+use <svg-path.scad>
+use <icons.scad>
+
 // Smooth edge rounding
-$fn = 50;
+tile_fn = 50;
 
 // Small epsilon to avoid SCAD Z-fighting (explained at https://en.wikipedia.org/wiki/Z-fighting)
 eps = 0.01;
@@ -60,13 +67,19 @@ pin_inset = 7; // mm
 pin_radius = 0.5; // mm
 pin_protrusion = 0.2; // mm, above the rim
 
-// Icons engraved into the face, one over each pin:
+// Icons engraved into the face:
 // The recess can be felt, and a filament change at the first layer above it colors the icon (see the
-// README). For now a placeholder ring stands in for the real icons.
-icon_size = 8.5; // mm
+// README). Icons are SVG path strings drawn on the 24 x 24 grid of Material Design Icons. Each half of
+// the face has two slots side by side, starting from its end: the outer slot (nearer the end) is for
+// the short-press action and the inner one for the long-press action. A single icon always takes the
+// outer slot, so it is in the same place when feeling for it in the dark.
+icon_size = 12; // mm, the whole 24 x 24 grid; one grid unit is then 0.5 mm, about the finest detail a 0.4 mm nozzle reproduces
+icon_gap = 0; // mm, between the two slots of a half (icons already keep a 2-unit margin inside their grid)
+icon_end_margin = 1; // mm, from the end of the tile to the grid of the outer slot
 // One 0.2 mm first layer plus two 0.12 mm layers, so the bottom of the engraving falls on a layer boundary.
 icon_depth = 0.44; // mm
-icon_stroke = 0.8; // mm, placeholder line width (about what an icon of this size from Material Design Icons has)
+// Optional dot in the outer slot of a half that has no icons (gira_tile(empty_marker = true)).
+empty_marker_diameter = 2; // mm
 
 // Configuration Block
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -81,17 +94,62 @@ module footprint_2d() {
     square([length - 2 * corner_radius, width - 2 * corner_radius], center = true);
 }
 
-// 2D outline of one icon, centered on the origin. A placeholder until the real icons are chosen.
-// Note: the face is seen from below (-z), so an asymmetric icon must be mirrored in x to read correctly.
-module icon_2d() {
-  difference() {
-    circle(d = icon_size);
-    circle(d = icon_size - 2 * icon_stroke);
-  }
+// Center of an icon slot along the length, as seen on the face. Pass side = -1 for the left half or 1
+// for the right half, and slot = 0 for the outer (short-press) slot or 1 for the inner (long-press) one.
+function icon_slot_x(side, slot) =
+  side * (length / 2 - icon_end_margin - icon_size / 2 - slot * (icon_size + icon_gap));
+
+// Applies a color to the children, or leaves them as they are when it is undef.
+module optional_color(c) {
+  if (is_undef(c))
+    children();
+  else
+    color(c)
+      children();
+}
+
+// Solids cut out of the face for the icons, each optionally colored by its slot (outer, inner).
+module engravings(left, right, empty_marker, slot_colors) {
+  // The face is seen from below (-z), which swaps left and right, so the marks are laid out as seen
+  // when looking at the installed tile and then mirrored in x.
+  mirror([1, 0, 0])
+    translate([0, 0, -eps])
+      for (side = [-1, 1]) {
+        icons = side < 0 ? left : right;
+
+        if (len(icons) == 0 && empty_marker)
+          optional_color(slot_colors[0])
+            translate([icon_slot_x(side, 0), 0])
+              cylinder(h = icon_depth + eps, d = empty_marker_diameter);
+
+        for (slot = [0 : 1 : len(icons) - 1])
+          optional_color(slot_colors[slot])
+            translate([icon_slot_x(side, slot), 0])
+              linear_extrude(icon_depth + eps)
+                svg_icon_2d(icons[slot], icon_size);
+      }
+}
+
+// Dashed outline of a square, centered on the origin.
+module dashed_square_2d(size, line = 0.15, dash = 0.6, gap = 0.4) {
+  for (angle = [0, 90, 180, 270])
+    rotate(angle)
+      for (k = [0 : floor(size / (dash + gap)) - 1])
+        translate([-size / 2 + gap / 2 + k * (dash + gap), size / 2 - line])
+          square([dash, line]);
+}
+
+// Dashed outlines of the grid of every icon slot, just below the face.
+module slot_outlines() {
+  translate([0, 0, -0.1])
+    linear_extrude(0.05)
+      for (side = [-1, 1], slot = [0, 1])
+        translate([icon_slot_x(side, slot), 0])
+          dashed_square_2d(icon_size);
 }
 
 // Solid plate with the tray cavity cut out of the top and the icons engraved into the face.
-module tray() {
+module tray(left, right, empty_marker, slot_colors) {
   difference() {
     linear_extrude(thickness)
       footprint_2d();
@@ -100,10 +158,7 @@ module tray() {
       linear_extrude(thickness)
         square([cavity_length, cavity_width], center = true);
 
-    for (x_side = [-1, 1])
-      translate([x_side * (length / 2 - pin_inset), 0, -eps])
-        linear_extrude(icon_depth + eps)
-          icon_2d();
+    engravings(left, right, empty_marker, slot_colors);
   }
 }
 
@@ -182,9 +237,31 @@ module pin(x_side) {
     cylinder(h = cavity_depth + pin_protrusion, r = pin_radius);
 }
 
-tray();
+// The whole tile. `left` and `right` are the icons of each half as seen on the installed face: lists
+// of zero, one or two SVG path strings, short-press first. Pass empty_marker = true to engrave a small
+// dot on a half without icons. `slot_colors` ([outer, inner]) colors the engravings on screen only;
+// buttons leave it unset so an exported 3MF carries no colors a slicer could take as extra filaments.
+// `show_slots` draws a dashed outline around the 24 x 24 grid of all four slots, just below the face.
+// It is a background (%) object: shown in the preview (F5) only, never rendered or exported.
+module gira_tile(left = [], right = [], empty_marker = false, slot_colors = undef, show_slots = false) {
+  assert(len(left) <= 2 && len(right) <= 2, "Each half of the tile takes at most two icons");
 
-for (x_side = [-1, 1]) {
-  end_clip(x_side);
-  pin(x_side);
+  $fn = tile_fn;
+
+  tray(left, right, empty_marker, slot_colors);
+
+  if (show_slots)
+    %slot_outlines();
+
+  for (x_side = [-1, 1]) {
+    end_clip(x_side);
+    pin(x_side);
+  }
 }
+
+// Preview when this file is opened on its own (a button file that loads it with `use` skips this):
+// both slots of both halves, with the short-press (outer) and long-press (inner) slots colored apart.
+
+gira_tile(left = [mdi_gesture_tap(), mdi_gesture_tap_hold()],
+          right = [mdi_gesture_tap(), mdi_gesture_tap_hold()],
+          slot_colors = ["MediumSeaGreen", "DarkOrange"], show_slots = true);
