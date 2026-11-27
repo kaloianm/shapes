@@ -62,10 +62,9 @@ clip_frame_border = 1; // mm, width of the full-thickness frame around the openi
 clip_thin_thickness = clip_thickness - 0.4; // mm
 
 // Small pins:
-// Rising from the tray floor to slightly above the rim, centered across the width and inset from each end.
+// Rising from the tray floor up to the rim, centered across the width and inset from each end.
 pin_inset = 7; // mm
 pin_radius = 0.5; // mm
-pin_protrusion = 0.2; // mm, above the rim
 
 // Icons engraved into the face:
 // The recess can be felt, and a filament change at the first layer above it colors the icon (see the
@@ -234,7 +233,7 @@ module end_clip(x_side) {
 
 module pin(x_side) {
   translate([x_side * (length / 2 - pin_inset), 0, floor_thickness])
-    cylinder(h = cavity_depth + pin_protrusion, r = pin_radius);
+    cylinder(h = cavity_depth, r = pin_radius);
 }
 
 // The whole tile. `left` and `right` are the icons of each half as seen on the installed face: lists
