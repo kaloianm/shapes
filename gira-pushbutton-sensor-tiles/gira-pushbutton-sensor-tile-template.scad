@@ -66,6 +66,13 @@ clip_thin_thickness = clip_thickness - 0.4; // mm
 pin_inset = 7; // mm
 pin_radius = 0.5; // mm
 
+// LED windows:
+// A small hole through the floor over each status LED of the sensor, so its light shows through the
+// face. Each LED sits on the centerline, further towards its end than the pin. The hole goes through
+// any icon in the way.
+led_offset = 3; // mm, from the pin towards the end
+led_hole_diameter = 1; // mm
+
 // Icons engraved into the face:
 // The recess can be felt, and a filament change at the first layer above it colors the icon (see the
 // README). Icons are SVG path strings drawn on the 24 x 24 grid of Material Design Icons. Each half of
@@ -147,7 +154,8 @@ module slot_outlines() {
           dashed_square_2d(icon_size);
 }
 
-// Solid plate with the tray cavity cut out of the top and the icons engraved into the face.
+// Solid plate with the tray cavity cut out of the top, the icons engraved into the face and the LED
+// windows through the floor.
 module tray(left, right, empty_marker, slot_colors) {
   difference() {
     linear_extrude(thickness)
@@ -158,6 +166,10 @@ module tray(left, right, empty_marker, slot_colors) {
         square([cavity_length, cavity_width], center = true);
 
     engravings(left, right, empty_marker, slot_colors);
+
+    for (x_side = [-1, 1])
+      translate([x_side * (length / 2 - pin_inset + led_offset), 0, -eps])
+        cylinder(h = floor_thickness + 2 * eps, d = led_hole_diameter);
   }
 }
 
