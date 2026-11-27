@@ -48,7 +48,7 @@ lip_height = 0.5; // mm
 // outer end face and grows inward only; the lip under it and the end of the tray cavity are filled
 // to the same thickness so the clip is fully supported down to the floor.
 clip_thickness = 1.5; // mm (the original tile is 1 mm; 1.5 mm makes the legs stronger when printed using PLA and still fits the slot)
-clip_width = 15; // mm
+clip_width = 16; // mm (the original tile is 15 mm; 16 mm sits snugly in the guide instead of moving around)
 clip_height = 5; // mm
 clip_bar_height = 2; // mm
 clip_gap = 8; // mm, between the legs
