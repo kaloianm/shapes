@@ -6,6 +6,7 @@ OpenSCAD shapes for 3D printing. See [README.md](README.md) for more detail.
 
 - `*.scad` — OpenSCAD model files
 - `images/` — Preview images for the README table of contents
+- `orcaslicer/` — Slicer settings kept for the user to paste into OrcaSlicer
 
 ## Git
 
@@ -15,6 +16,12 @@ OpenSCAD shapes for 3D printing. See [README.md](README.md) for more detail.
 ## Build / Render
 
 No lint or typecheck steps. Models are rendered in OpenSCAD.
+
+## Slicer Configuration
+
+Never edit the slicer's own configuration (OrcaSlicer presets, its app data folder or any other file outside this repository) unless the user explicitly asks you to edit that file. You may read it. When a setting or G-code needs to change, give the user the complete value, with comments, to paste in themselves.
+
+`orcaslicer/` holds the copies kept in source control, such as `creality-k1c-change-filament.gcode`, the K1C's Change filament G-code. When one of these values changes, update its file here too, keeping each file exactly what gets pasted, including the comment at its top that explains it, with lines of at most 100 characters. Do not use braces or square brackets in comments, since OrcaSlicer may read them as placeholders.
 
 ## Generating README Preview Images
 

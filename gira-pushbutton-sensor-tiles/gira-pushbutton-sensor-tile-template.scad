@@ -74,8 +74,8 @@ led_offset = 3; // mm, from the pin towards the end
 led_hole_diameter = 1; // mm
 
 // Icons engraved into the face:
-// The recess can be felt, and a filament change at the first layer above it colors the icon (see the
-// README). Icons are SVG path strings drawn on the 24 x 24 grid of Material Design Icons. Each half of
+// The recess can be felt, and printing the two layers above it in another filament colors the icon (see
+// the README). Icons are SVG path strings drawn on the 24 x 24 grid of Material Design Icons. Each half of
 // the face has two slots side by side, starting from its end: the outer slot (nearer the end) is for
 // the short-press action and the inner one for the long-press action. A single icon always takes the
 // outer slot, so it is in the same place when feeling for it in the dark.
